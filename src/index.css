@@ -1,0 +1,61 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --sp-wine: #5e1235;
+    --sp-deep-wine: #3f0a23;
+    --sp-rose: #b83b67;
+    --sp-blush: #fbe9ee;
+    --sp-gold: #c4994f;
+    --sp-ivory: #fffaf7;
+    --sp-ink: #2b1a23;
+    --sp-whatsapp: #17835a;
+  }
+
+  html {
+    font-family: 'Mulish', 'Noto Sans Bengali', -apple-system, BlinkMacSystemFont, sans-serif;
+    background-color: #fffaf7;
+    color: #2b1a23;
+    scroll-behavior: smooth;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: 'Playfair Display', 'Noto Sans Bengali', Georgia, serif;
+  }
+
+  section[id] {
+    scroll-margin-top: 5.5rem;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.sp-smooth {
+  transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+  .print-only-sheet {
+    display: block !important;
+    box-shadow: none !important;
+    border: none !important;
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Shubho Porinoy",
+  "description": "Privacy-first Bangladeshi matrimony platform with verified biodata profiles, server-side photo protection, and guardian-mediated introductions.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
