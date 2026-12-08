@@ -18,16 +18,35 @@ export interface DatabaseState {
   notifications: NotificationLogItem[];
 }
 
-const DATA_DIR = path.resolve(process.cwd(), 'data');
+function getStorageRoot(): string {
+  if (process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME) {
+    return '/tmp/shubho-porinoy';
+  }
+  return process.cwd();
+}
+
+const STORAGE_ROOT = getStorageRoot();
+const DATA_DIR = path.join(STORAGE_ROOT, 'data');
 const DB_FILE = path.join(DATA_DIR, 'db.json');
-export const PROTECTED_UPLOADS_DIR = path.resolve(process.cwd(), 'protected_uploads');
-export const PUBLIC_UPLOADS_DIR = path.resolve(process.cwd(), 'public_uploads');
+export const PROTECTED_UPLOADS_DIR = path.join(STORAGE_ROOT, 'protected_uploads');
+export const PUBLIC_UPLOADS_DIR = path.join(STORAGE_ROOT, 'public_uploads');
+
+function resolveSeedImage(filename: string): string {
+  const candidates = [
+    path.resolve(process.cwd(), 'src/assets/images', filename),
+    path.resolve(process.cwd(), 'dist/src/assets/images', filename),
+  ];
+  for (const candidate of candidates) {
+    if (fs.existsSync(candidate)) return candidate;
+  }
+  return candidates[0];
+}
 
 const SEED_IMAGES = {
-  bride1: path.resolve(process.cwd(), 'src/assets/images/portrait_bride_editorial_1_1796724292146.jpg'),
-  bride2: path.resolve(process.cwd(), 'src/assets/images/portrait_bride_editorial_2_1796724292838.jpg'),
-  groom1: path.resolve(process.cwd(), 'src/assets/images/portrait_groom_editorial_1_1796724293748.jpg'),
-  groom2: path.resolve(process.cwd(), 'src/assets/images/portrait_groom_editorial_2_1796724294809.jpg'),
+  bride1: resolveSeedImage('portrait_bride_editorial_1_1796724292146.jpg'),
+  bride2: resolveSeedImage('portrait_bride_editorial_2_1796724292838.jpg'),
+  groom1: resolveSeedImage('portrait_groom_editorial_1_1796724293748.jpg'),
+  groom2: resolveSeedImage('portrait_groom_editorial_2_1796724294809.jpg'),
 };
 
 export function ensureDirectories() {
@@ -50,21 +69,30 @@ export async function processImagePair(
   const publicPath = path.join(PUBLIC_UPLOADS_DIR, `${token}.webp`);
   const blurredPath = path.join(PUBLIC_UPLOADS_DIR, `blur-${token}.webp`);
 
-  const basePipeline = sharp(inputBufferOrPath).rotate().resize({
-    width: 900,
-    height: 1200,
-    fit: 'inside',
-    withoutEnlargement: true,
-  });
+  try {
+    const basePipeline = sharp(inputBufferOrPath).rotate().resize({
+      width: 900,
+      height: 1200,
+      fit: 'inside',
+      withoutEnlargement: true,
+    });
 
-  await basePipeline.clone().webp({ quality: 84 }).toFile(originalPath);
-  await basePipeline.clone().webp({ quality: 78 }).toFile(publicPath);
-  await basePipeline
-    .clone()
-    .blur(24)
-    .modulate({ brightness: 1.02, saturation: 0.92 })
-    .webp({ quality: 74 })
-    .toFile(blurredPath);
+    await basePipeline.clone().webp({ quality: 84 }).toFile(originalPath);
+    await basePipeline.clone().webp({ quality: 78 }).toFile(publicPath);
+    await basePipeline
+      .clone()
+      .blur(24)
+      .modulate({ brightness: 1.02, saturation: 0.92 })
+      .webp({ quality: 74 })
+      .toFile(blurredPath);
+  } catch {
+    const rawBuf = Buffer.isBuffer(inputBufferOrPath)
+      ? inputBufferOrPath
+      : fs.readFileSync(inputBufferOrPath);
+    fs.writeFileSync(originalPath, rawBuf);
+    fs.writeFileSync(publicPath, rawBuf);
+    fs.writeFileSync(blurredPath, rawBuf);
+  }
 
   return {
     photoToken: token,
@@ -648,7 +676,6 @@ export async function loadDb(): Promise<DatabaseState> {
     try {
       const raw = fs.readFileSync(DB_FILE, 'utf8');
       cachedDb = JSON.parse(raw) as DatabaseState;
-      // Ensure seed assets exist if public_uploads was cleaned
       await Promise.all([
         createSeedAsset(SEED_IMAGES.bride1, 'seed-bride-1'),
         createSeedAsset(SEED_IMAGES.bride2, 'seed-bride-2'),

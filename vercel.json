@@ -1,0 +1,39 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "functions": {
+    "api/index.ts": {
+      "includeFiles": "src/assets/images/**"
+    }
+  },
+  "headers": [
+    {
+      "source": "/biodata/(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/api/(.*)",
+      "destination": "/api/index?__route=/api/$1"
+    },
+    {
+      "source": "/uploads/(.*)",
+      "destination": "/api/index?__route=/uploads/$1"
+    },
+    {
+      "source": "/sitemap.xml",
+      "destination": "/api/index?__route=/sitemap.xml"
+    },
+    {
+      "source": "/((?!assets/|src/assets/).*)",
+      "destination": "/index.html"
+    }
+  ]
+}
