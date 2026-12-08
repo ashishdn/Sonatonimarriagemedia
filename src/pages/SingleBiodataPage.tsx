@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowLeft, Check, Copy, Lock, MessageCircle, ShieldCheck } from 'lucide-react';
 import { buildWhatsAppUrl } from '../shared/rules';
+import { PUBLIC_SEED_BIODATA } from '../shared/seedPublic';
 import type { BiodataPublic, PublicAgencyConfig } from '../shared/types';
 
 interface SingleBiodataPageProps {
@@ -43,21 +44,38 @@ export const SingleBiodataPage: React.FC<SingleBiodataPageProps> = ({
     let active = true;
     setLoading(true);
     setNotFound(false);
+    const seedMatch =
+      PUBLIC_SEED_BIODATA.find((b) => b.id.toUpperCase() === biodataId.toUpperCase()) || null;
+
     fetch(`/api/biodata/${encodeURIComponent(biodataId)}`)
       .then(async (res) => {
-        if (!res.ok) {
+        const isJson = res.headers.get('content-type')?.includes('application/json');
+        if (res.status === 404 && isJson) {
           if (active) setNotFound(true);
           return null;
+        }
+        if (!res.ok || !isJson) {
+          throw new Error('Server unavailable');
         }
         return res.json();
       })
       .then((data) => {
-        if (active && data?.item) {
+        if (!active || data === null) return;
+        if (data?.item) {
           setItem(data.item);
+        } else if (seedMatch) {
+          setItem(seedMatch);
+        } else {
+          setNotFound(true);
         }
       })
       .catch(() => {
-        if (active) setNotFound(true);
+        if (!active) return;
+        if (seedMatch) {
+          setItem(seedMatch);
+        } else {
+          setNotFound(true);
+        }
       })
       .finally(() => {
         if (active) setLoading(false);

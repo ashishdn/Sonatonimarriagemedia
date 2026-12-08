@@ -1,13 +1,21 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Filter, RotateCcw, Search } from 'lucide-react';
 import { BiodataCard } from '../components/BiodataCard';
+import { filterBiodata } from '../shared/rules';
+import { PUBLIC_SEED_BIODATA } from '../shared/seedPublic';
 import {
   BANGLADESH_DISTRICTS,
   EXPATRIATE_COUNTRIES,
   MARITAL_STATUSES,
   RELIGIONS,
 } from '../shared/taxonomy';
-import type { BiodataPublic, BiodataType, ResidenceType } from '../shared/types';
+import type {
+  BiodataPublic,
+  BiodataType,
+  MaritalStatus,
+  Religion,
+  ResidenceType,
+} from '../shared/types';
 
 interface ListingPageProps {
   queryString: string;
@@ -80,11 +88,30 @@ export const ListingPage: React.FC<ListingPageProps> = ({
       const res = await fetch(`/api/biodata?${params.toString()}`);
       if (!res.ok) throw new Error('Unable to load biodata listing.');
       const data = await res.json();
-      setItems(data.items || []);
-      setTotal(data.total || 0);
+      if (!Array.isArray(data?.items)) throw new Error('Invalid biodata listing.');
+      setItems(data.items);
+      setTotal(data.total ?? data.items.length);
       setTotalPages(data.totalPages || 1);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to load biodata.');
+    } catch {
+      const filtered = filterBiodata(PUBLIC_SEED_BIODATA, {
+        type,
+        residence,
+        district,
+        country,
+        minAge: minAge ? Number(minAge) : undefined,
+        maxAge: maxAge ? Number(maxAge) : undefined,
+        maritalStatus: maritalStatus as MaritalStatus | 'all',
+        religion: religion as Religion | 'all',
+        keyword,
+      });
+      const limit = 9;
+      const computedPages = Math.max(1, Math.ceil(filtered.length / limit));
+      const safePage = Math.min(Math.max(1, page), computedPages);
+      const start = (safePage - 1) * limit;
+      setItems(filtered.slice(start, start + limit));
+      setTotal(filtered.length);
+      setTotalPages(computedPages);
+      setError('');
     } finally {
       setLoading(false);
     }

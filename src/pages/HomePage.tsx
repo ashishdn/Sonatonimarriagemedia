@@ -11,6 +11,7 @@ import {
   UserCheck,
 } from 'lucide-react';
 import { BiodataCard } from '../components/BiodataCard';
+import { PUBLIC_SEED_BIODATA } from '../shared/seedPublic';
 import {
   BANGLADESH_DISTRICTS,
   EXPATRIATE_COUNTRIES,
@@ -101,13 +102,24 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, onOpenBiodata })
   useEffect(() => {
     let active = true;
     fetch('/api/biodata?limit=6')
-      .then((r) => r.json())
+      .then(async (r) => {
+        if (!r.ok) throw new Error('Unable to load featured biodata.');
+        const data = await r.json();
+        if (!Array.isArray(data?.items)) {
+          throw new Error('Invalid biodata response.');
+        }
+        return data;
+      })
       .then((data) => {
-        if (active && Array.isArray(data.items)) {
-          setFeaturedList(data.items);
+        if (active) {
+          setFeaturedList(data.items.length > 0 ? data.items : PUBLIC_SEED_BIODATA.slice(0, 6));
         }
       })
-      .catch(() => {})
+      .catch(() => {
+        if (active) {
+          setFeaturedList(PUBLIC_SEED_BIODATA.slice(0, 6));
+        }
+      })
       .finally(() => {
         if (active) setLoading(false);
       });

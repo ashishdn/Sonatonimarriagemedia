@@ -158,7 +158,8 @@ export async function createApp(): Promise<Express> {
 
   app.use(
     '/uploads',
-    express.static(PUBLIC_UPLOADS_DIR, {
+    express.static(PUBLIC_UPLOADS_DIR, { maxAge: '7d' }),
+    express.static(path.resolve(process.cwd(), 'public/uploads'), {
       maxAge: '7d',
       fallthrough: false,
     })

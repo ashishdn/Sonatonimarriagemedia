@@ -24,7 +24,7 @@
       "destination": "/api/index?__route=/api/$1"
     },
     {
-      "source": "/uploads/(.*)",
+      "source": "/uploads/(up-.*)",
       "destination": "/api/index?__route=/uploads/$1"
     },
     {
@@ -32,7 +32,7 @@
       "destination": "/api/index?__route=/sitemap.xml"
     },
     {
-      "source": "/((?!assets/|src/assets/).*)",
+      "source": "/((?!api/|uploads/|assets/|src/assets/|sitemap\\.xml).*)",
       "destination": "/index.html"
     }
   ]

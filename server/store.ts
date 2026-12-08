@@ -1,7 +1,6 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import sharp from 'sharp';
 import { generatePublicSummary } from '../src/shared/rules';
 import type {
   AgencySettings,
@@ -70,6 +69,7 @@ export async function processImagePair(
   const blurredPath = path.join(PUBLIC_UPLOADS_DIR, `blur-${token}.webp`);
 
   try {
+    const { default: sharp } = await import('sharp');
     const basePipeline = sharp(inputBufferOrPath).rotate().resize({
       width: 900,
       height: 1200,
@@ -103,9 +103,24 @@ export async function processImagePair(
 }
 
 async function createSeedAsset(sourcePath: string, token: string) {
+  const staticPublic = path.resolve(process.cwd(), 'public/uploads', `${token}.webp`);
+  const staticBlurred = path.resolve(process.cwd(), 'public/uploads', `blur-${token}.webp`);
+  const originalPath = path.join(PROTECTED_UPLOADS_DIR, `${token}.webp`);
+
+  if (fs.existsSync(staticPublic) && fs.existsSync(staticBlurred)) {
+    if (!fs.existsSync(originalPath)) {
+      fs.copyFileSync(staticPublic, originalPath);
+    }
+    return {
+      photoToken: token,
+      originalPhotoUrl: `/api/admin/protected-photo/${token}`,
+      photoUrl: `/uploads/${token}.webp`,
+      blurredPhotoUrl: `/uploads/blur-${token}.webp`,
+    };
+  }
+
   const publicPath = path.join(PUBLIC_UPLOADS_DIR, `${token}.webp`);
   const blurredPath = path.join(PUBLIC_UPLOADS_DIR, `blur-${token}.webp`);
-  const originalPath = path.join(PROTECTED_UPLOADS_DIR, `${token}.webp`);
   if (fs.existsSync(publicPath) && fs.existsSync(blurredPath) && fs.existsSync(originalPath)) {
     return {
       photoToken: token,
@@ -119,9 +134,9 @@ async function createSeedAsset(sourcePath: string, token: string) {
   }
   return {
     photoToken: token,
-    originalPhotoUrl: null,
-    photoUrl: null,
-    blurredPhotoUrl: null,
+    originalPhotoUrl: `/api/admin/protected-photo/${token}`,
+    photoUrl: `/uploads/${token}.webp`,
+    blurredPhotoUrl: `/uploads/blur-${token}.webp`,
   };
 }
 
